@@ -1,79 +1,158 @@
 # DEAD STREET: Last Night
 
-A Java Swing 2D top-down survival horror game. Explore a procedurally generated town and forest, find survivors, and escort them to the refugee camp. SQLite stores progress, settings and run history.
+A 2D top-down survival horror game built with Java Swing and SQLite. Explore a procedurally generated town and forest, rescue survivors, manage limited resources, and return safely to the refugee camp.
 
-## Requirements
+## Game features
 
-- JDK 21 (tested compiler version; the game uses standard Java Swing/AWT and JDBC APIs).
-- SQLite JDBC JAR, named `sqlite-jdbc.jar` in this directory, for persistence. Obtain the driver from the [SQLite JDBC project's releases](https://github.com/xerial/sqlite-jdbc/releases). Include any runtime dependencies required by the selected driver release on the classpath. The game can run without SQLite, but saving and history are disabled.
+- Seed-based world generation with roads, buildings, forests, loot and obstacles.
+- Twelve survivors to locate, interact with and escort to safety.
+- Four enemy types: walkers, spitters, brutes and runners.
+- Rifle and revolver combat, ammunition management, reloading, stamina and sprinting.
+- Adrenaline boosts, riot shield, enemy grabs and weapon upgrades.
+- Dynamic torch lighting, darkness effects, minimap and HUD.
+- Dialogue choices, loot searching and camp-based saving.
+- SQLite persistence for game progress, survivor state, settings and run history.
 
-## Compile and run
+## Technology stack
 
-From the repository directory, in Windows PowerShell:
+| Technology | Purpose |
+| --- | --- |
+| Java (JDK 21 tested) | Game logic and object-oriented design |
+| Swing | Desktop UI, input events and game loop |
+| AWT / Java2D | 2D graphics, animation and lighting |
+| SQLite | Local persistent storage |
+| Xerial SQLite JDBC 3.55.0.0 | Database access through JDBC |
+| Git / GitHub | Version control |
+
+## Getting started
+
+Install a JDK (Java 21 was used during testing) and Git. Confirm that Java and its compiler are available:
+
+```shell
+java -version
+javac -version
+```
+
+Clone the repository:
+
+```shell
+git clone https://github.com/premraj-devworks/Zombie-Shooter.git
+cd Zombie-Shooter
+```
+
+### Windows (PowerShell)
+
+Download the tested SQLite JDBC driver from Maven Central, compile and run:
 
 ```powershell
+Invoke-WebRequest -Uri "https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.jar" -OutFile "sqlite-jdbc.jar"
+
 New-Item -ItemType Directory -Force out | Out-Null
 javac -cp ".;sqlite-jdbc.jar" -d out *.java
 java -cp "out;sqlite-jdbc.jar" ZombieShooter
 ```
 
-On Linux/macOS:
+### Linux / macOS
 
 ```bash
+curl -fL https://repo.maven.apache.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.jar -o sqlite-jdbc.jar
+
 mkdir -p out
 javac -cp ".:sqlite-jdbc.jar" -d out *.java
 java -cp "out:sqlite-jdbc.jar" ZombieShooter
 ```
 
-Keep running from the same working directory to use the same `deadstreet.db` file. The refactor keeps the original SQLite table definitions and save slot.
+The standard [Xerial SQLite JDBC driver](https://github.com/xerial/sqlite-jdbc) includes native libraries for major desktop operating systems. The game can launch without the JDBC JAR, but saving, loading and run history are disabled.
 
 ## Controls
 
 | Control | Action |
 | --- | --- |
-| N / C / H / F (title) | New night / continue / history / toggle torch flicker |
-| WASD or arrows | Move |
+| N (title / end screen) | Start a new night |
+| C (title / game over) | Continue from an available save |
+| H (title) | View run history |
+| F (title) | Toggle torch flicker |
+| WASD / arrow keys | Move |
 | Shift | Sprint |
-| Mouse / left click | Aim / fire rifle |
+| Mouse | Aim |
+| Hold left mouse button | Fire rifle |
+| Right mouse button / F (gameplay) | Fire revolver |
 | R | Reload |
-| Right click or F | Requiem revolver |
-| Q / C | Adrenaline / riot shield |
-| E | Interact or hold to search |
-| 1–4 | Dialogue choices |
-| Space (repeatedly) | Break free of a grab |
-| F5 | Save in camp |
-| Esc | Exit dialogue or pause |
+| Q | Adrenaline boost |
+| C (gameplay) | Raise / lower riot shield |
+| E | Interact or hold to search loot |
+| 1–4 | Select dialogue response |
+| Space (repeatedly) | Break free of an enemy grab |
+| F5 | Save while inside the refugee camp |
+| Esc | Exit dialogue, pause / resume, or return from history |
+| T (pause / end screen) | Return to title screen |
 
 ## Architecture
 
-- `ZombieShooter`: application entry point.
-- `GamePanel`: Swing timer, event listeners and paint lifecycle.
-- `GameEngine`: advances the simulation.
-- `GameState` and `GameConfig`: shared session data and tuning constants.
-- `WorldSystem`: deterministic generation, collision resolution and spatial queries.
-- `CombatSystem`: weapons, enemies, projectiles, damage and abilities.
-- `DialogueSystem`: NPCs, choices, survivor behavior and loot.
-- `GameSession`: new game, save and restore, run recording.
-- `GameDatabase`: SQLite schema and JDBC queries/transactions.
-- `GameInput` and `GameRenderer`: controls and drawing.
-- Entity classes such as `NPC`, `Enemy`, `Bullet` and `Loot`: world and combat data.
+The game uses object-oriented composition, separate system classes and a shared game state. The Swing event-dispatch thread coordinates input, simulation and drawing. A 16 ms Swing timer schedules updates.
 
-Systems use composition and share a single game state on Swing's event-dispatch thread. There is no database schema migration or game balance change in this refactor.
+| Class | Responsibility |
+| --- | --- |
+| `ZombieShooter` | Application entry point and window setup |
+| `GamePanel` | Timer, event listeners and painting lifecycle |
+| `GameEngine` | Coordinates simulation updates |
+| `GameState` / `GameConfig` | Shared session data and game tuning values |
+| `WorldSystem` | Deterministic world generation and collision/spatial queries |
+| `CombatSystem` | Combat, enemy behavior, abilities and projectiles |
+| `DialogueSystem` | NPC behavior, dialogue and loot interactions |
+| `GameSession` | New games, save/restore and run recording |
+| `GameDatabase` | SQLite schema, prepared statements and transactions |
+| `GameInput` | Keyboard and mouse controls |
+| `GameRenderer` | World graphics, lighting, HUD and menus |
+| Entity classes | NPCs, enemies, bullets, loot, buildings and other world objects |
 
-## Smoke tests
+### Persistence
 
-Compile the game as above, then in PowerShell:
+The game creates `deadstreet.db` in the current working directory. Keep launching from the same directory to continue from your existing save. Progress can be saved at the refugee camp.
+
+The database stores:
+
+- `save_game`: player statistics, world seed, inventory and progress.
+- `survivor_state`: survivor positions, health and state.
+- `world_changes`: searched loot and changed fake corpses.
+- `run_history`: completed run outcomes and scores.
+- `settings`: saved gameplay preferences.
+
+Save replacement uses a database transaction to keep the related records consistent. Local database files and compiled output are excluded from version control.
+
+## Testing
+
+Compile the game first, then compile and run the smoke tests.
+
+### Windows (PowerShell)
 
 ```powershell
 javac -cp out -d out tests/GameSmokeTest.java
-java -Djava.awt.headless=true -cp out GameSmokeTest
-java -Djava.awt.headless=true -cp "out;sqlite-jdbc.jar" GameSmokeTest --sqlite
+java "-Djava.awt.headless=true" -cp out GameSmokeTest
+java "-Djava.awt.headless=true" -cp "out;sqlite-jdbc.jar" GameSmokeTest --sqlite
 ```
 
-On Linux/macOS use `out:sqlite-jdbc.jar` for the last command. If your driver needs additional JARs, add them to its classpath.
+### Linux / macOS
 
-The first test checks deterministic movement, shooting, reload, world counts, pause, dialogue and offscreen painting. The optional SQLite check uses a temporary database and verifies save/restore, settings, history and deletion; it does not touch your actual saved game.
+```bash
+javac -cp out -d out tests/GameSmokeTest.java
+java -Djava.awt.headless=true -cp out GameSmokeTest
+java -Djava.awt.headless=true -cp "out:sqlite-jdbc.jar" GameSmokeTest --sqlite
+```
 
-## Review notes
+### Verification results
 
-This is a structural refactor of the working game, not a new gameplay edition. In local headless testing, the original and modular versions matched player position, health, ammunition, score, entity counts, elapsed time and an offscreen frame hash for a 280-frame seeded scenario. Interactive desktop gameplay and real SQLite integration must still be checked on a machine with the driver.
+| Check | Result |
+| --- | --- |
+| Java compilation | Passed |
+| Seeded gameplay, movement and world generation | Passed |
+| Combat and reloading | Passed |
+| Pause and dialogue | Passed |
+| Headless rendering | Passed |
+| Original/modular gameplay parity (280 seeded frames) | Passed |
+| SQLite save, load, settings, run history and deletion | Passed on Windows with Xerial JDBC 3.55.0.0 |
+
+The parity test matched the original and modular versions on player position, health, ammunition, score, entity counts, elapsed time and the rendered frame hash in the tested scenario. The SQLite smoke test uses a temporary database rather than your actual saved game.
+
+Automated tests do not replace a complete interactive playthrough.
+
